@@ -78,7 +78,7 @@ try:
             for state in ['failed','draft','completed']:
                 plan_state=state;expect(page.locator('.plan-content .quiet-badge').first).to_have_text({'failed':'需重试','draft':'待确认','completed':'已完成安排'}[state],timeout=10000)
             checks.append('video and plan panes resize in empty, failure, running and completed states')
-            for name in ['课程空间','练习记录','运行任务','导出中心','账号连接']:
+            for name in ['课程空间','练习记录','运行任务','导出中心']:
                 page.get_by_role('button',name=name,exact=True).click();expect(page.get_by_role('separator',name='调整导航栏宽度')).to_be_visible();drag('调整导航栏宽度',10)
                 assert page.locator('.main-shell').evaluate('e=>e.clientWidth>350')
             checks.append('shared navigation resizing remains available on all eight module pages')

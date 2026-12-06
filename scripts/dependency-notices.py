@@ -24,16 +24,18 @@ def main():
         for f in sorted(files):output.append(f'\n--- {f.name} ---\n'+f.read_text(encoding='utf-8',errors='replace'))
         if not files:missing.append('Rust: '+p['name']+' '+p['version'])
         count+=1
-    for manifest in sorted((ROOT/'web/node_modules').glob('**/package.json')):
-        if 'node_modules' not in manifest.parts:continue
-        try:p=json.loads(manifest.read_text(encoding='utf-8'))
-        except (ValueError,OSError):continue
-        if not p.get('name') or not p.get('version'):continue
-        files=[f for f in manifest.parent.iterdir() if f.is_file() and f.name.upper().startswith(('LICENSE','LICENCE','COPYING','NOTICE','COPYRIGHT'))]
-        if not files:continue
-        output.append(f"\n{'='*72}\nNPM: {p['name']} {p['version']}\nLicense: {p.get('license','See license text')}\n")
-        for f in sorted(files):output.append(f'\n--- {f.name} ---\n'+f.read_text(encoding='utf-8',errors='replace'))
-        count+=1
+    for npm_root in (ROOT/'web/node_modules', ROOT/'runtime/pi/node_modules'):
+        if not npm_root.is_dir():continue
+        for manifest in sorted(npm_root.glob('**/package.json')):
+            if 'node_modules' not in manifest.parts:continue
+            try:p=json.loads(manifest.read_text(encoding='utf-8'))
+            except (ValueError,OSError):continue
+            if not p.get('name') or not p.get('version'):continue
+            files=[f for f in manifest.parent.iterdir() if f.is_file() and f.name.upper().startswith(('LICENSE','LICENCE','COPYING','NOTICE','COPYRIGHT'))]
+            if not files:continue
+            output.append(f"\n{'='*72}\nNPM: {p['name']} {p['version']}\nLicense: {p.get('license','See license text')}\n")
+            for f in sorted(files):output.append(f'\n--- {f.name} ---\n'+f.read_text(encoding='utf-8',errors='replace'))
+            count+=1
     destination=ROOT/'THIRD-PARTY-LICENSES.txt';temp=destination.with_suffix('.txt.next');temp.write_text('\n'.join(output),encoding='utf-8');os.replace(temp,destination)
     print(json.dumps({'dependency_entries':count,'missing_rust_license_files':missing},ensure_ascii=False))
 if __name__=='__main__':main()

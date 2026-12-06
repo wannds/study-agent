@@ -2,6 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Check, CheckCircle2, ChevronRight, Eye, EyeOff, Globe, HardDrive, KeyRound, LoaderCircle, Plus, RefreshCw, Save, Server, Settings2, Trash2, X, Zap } from 'lucide-react';
 import './model-settings.css';
 import ModelAssignments from './ModelAssignments';
+import AccountsPage from './AccountsPage';
+import { ThemeSettings } from './theme';
+
+export type SettingsTab = 'connections' | 'routes' | 'accounts' | 'appearance';
 
 type Protocol='chat_completions'|'responses'|'anthropic'|'gemini';
 export type ModelOptions={temperature?:number|null;top_p?:number|null;max_output_tokens?:number|null;supports_images?:boolean|null;reasoning_effort?:string|null};
@@ -29,8 +33,8 @@ async function request<T>(path: string, body?: unknown): Promise<T> {
   const data = await res.json(); if (!res.ok) throw new Error(data.error || `请求失败（${res.status}）`); return data;
 }
 
-export default function ModelSettings({ onClose, onSaved }: { onClose: () => void; onSaved: () => Promise<void> }) {
-  const [section,setSection]=useState<'connections'|'routes'>('connections');
+export default function ModelSettings({ onClose, onSaved, initialTab = 'connections' }: { onClose: () => void; onSaved: () => Promise<void>; initialTab?: SettingsTab }) {
+  const [section,setSection]=useState<SettingsTab>(initialTab);
   const [routesDirty,setRoutesDirty]=useState(false);
   const [list, setList] = useState<Listing>({ items: [], active_id: null });
   const [draft, setDraft] = useState<Draft>(fresh);
@@ -51,7 +55,7 @@ export default function ModelSettings({ onClose, onSaved }: { onClose: () => voi
   const beforeConfirm = useRef<HTMLElement | null>(null);
   const current = list.items.find(c => c.id === list.active_id);
   const selected = list.items.find(c => c.id === draft.id);
-  const dirty = section==='routes'?routesDirty:JSON.stringify(draft) !== baseline;
+  const dirty = section==='routes'?routesDirty:section==='connections'?JSON.stringify(draft) !== baseline:false;
   const valid = !!draft.name.trim() && !!draft.base_url.trim() && !!draft.model.trim();
   const locked = !!busy || loading;
   const provider = presets.find(p => p.id === draft.provider) || presets[presets.length-1];
@@ -107,13 +111,29 @@ export default function ModelSettings({ onClose, onSaved }: { onClose: () => voi
     const p = presets.find(x => x.id === id)!;
     edit({ provider: id, base_url: p.base, model: '', api_key: '', clear_key: false, protocol:p.protocol, options:{}, name: draft.id ? draft.name : p.name }); setModels([]); setShowKey(false);
   }
+  function switchSection(next: SettingsTab) {
+    if (section === next) return;
+    guard(() => {
+      if (section === 'connections') select(selected);
+      if (section === 'routes') setRoutesDirty(false);
+      setSection(next);
+    });
+  }
   return <div className="modal-backdrop model-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) guard(onClose); }}>
     <section ref={panel} className="model-settings" role="dialog" aria-modal="true" aria-labelledby="model-settings-title">
-      <header className="model-header"><div className="model-title-icon"><Settings2 size={22} /></div><div><h2 id="model-settings-title">AI 模型连接</h2><p>选择服务商，连接模型，再开始学习。</p></div><button className="icon-button" aria-label="关闭模型设置" disabled={!!busy} onClick={() => guard(onClose)}><X size={21} /></button></header>
-      <div className="model-current"><span className={`model-status-dot ${current ? 'configured' : ''}`} /><span>{current ? <>默认连接 <strong>{current.name}</strong><span className="current-model-id">{current.model}</span></> : '尚未设置默认连接'}</span><span className="model-protocol">{current?protocols[current.protocol||'chat_completions'].name:'选择协议连接'}</span></div>
-      <nav className="model-tabs" aria-label="模型配置分类"><button aria-pressed={section==='connections'} disabled={locked} className={section==='connections'?'selected':''} onClick={()=>{if(section!=='connections')guard(()=>setSection('connections'))}}>连接管理</button><button aria-pressed={section==='routes'} disabled={locked} className={section==='routes'?'selected':''} onClick={()=>{if(section!=='routes')guard(()=>{select(selected);setSection('routes')})}}>用途分配</button></nav>
+      <header className="model-header"><div className="model-title-icon"><Settings2 size={20} /></div><div><h2 id="model-settings-title">设置</h2><p>API 模型连接、用途分配、账号连接与外观偏好。</p></div><button className="icon-button" aria-label="关闭设置" disabled={!!busy} onClick={() => guard(onClose)}><X size={20} /></button></header>
+      {(section==='connections'||section==='routes') && <div className="model-current"><span className={`model-status-dot ${current ? 'configured' : ''}`} /><span>{current ? <>默认连接 <strong>{current.name}</strong><span className="current-model-id">{current.model}</span></> : '尚未设置默认连接'}</span><span className="model-protocol">{current?protocols[current.protocol||'chat_completions'].name:'选择协议连接'}</span></div>}
+      <nav className="model-tabs" aria-label="设置分类">
+        <button aria-pressed={section==='connections'} disabled={locked} className={section==='connections'?'selected':''} onClick={()=>switchSection('connections')}>连接管理</button>
+        <button aria-pressed={section==='routes'} disabled={locked} className={section==='routes'?'selected':''} onClick={()=>switchSection('routes')}>用途分配</button>
+        <button aria-pressed={section==='accounts'} disabled={locked} className={section==='accounts'?'selected':''} onClick={()=>switchSection('accounts')}>账号连接</button>
+        <button aria-pressed={section==='appearance'} disabled={locked} className={section==='appearance'?'selected':''} onClick={()=>switchSection('appearance')}>外观</button>
+      </nav>
       {confirm && <div className="model-confirm" role="alert"><p>{confirm.text}</p><div><button ref={confirmationButton} className="button secondary" onClick={cancelConfirm}>取消</button><button className="button primary" onClick={() => { const run = confirm.run; setConfirm(null); run(); }}>{confirm.label}</button></div></div>}
-      {section==='routes'?<div className="model-routing-shell" inert={confirm?true:undefined}><ModelAssignments items={list.items} activeId={list.active_id} onDirty={setRoutesDirty} onBusy={v=>setBusy(v?'routing':'')} onSaved={onSaved}/></div>:<><div className="model-layout" inert={confirm ? true : undefined}>
+      {section==='routes'?<div className="model-routing-shell" inert={confirm?true:undefined}><ModelAssignments items={list.items} activeId={list.active_id} onDirty={setRoutesDirty} onBusy={v=>setBusy(v?'routing':'')} onSaved={onSaved}/></div>
+      :section==='accounts'?<div className="settings-panel-scroll" inert={confirm?true:undefined}><AccountsPage embedded onModelSettings={()=>switchSection('connections')} /></div>
+      :section==='appearance'?<div className="settings-panel-scroll" inert={confirm?true:undefined}><ThemeSettings /></div>
+      :<><div className="model-layout" inert={confirm ? true : undefined}>
         <aside className="model-connections"><div className="model-list-heading"><h3>我的连接</h3><span>{list.items.length}</span></div><button className="button secondary model-add" disabled={locked} onClick={() => guard(() => select())}><Plus size={16} />添加连接</button>
           <div className="model-connection-list">{list.items.map(c => <button key={c.id} className={`model-connection ${draft.id === c.id ? 'selected' : ''}`} disabled={locked} onClick={() => guard(() => select(c))} aria-pressed={draft.id === c.id}>
             {c.provider === 'ollama' ? <HardDrive size={17} /> : <Globe size={17} />}<span><strong>{c.name}</strong><small>{c.model}</small>{c.id === list.active_id && <em><Check size={11} />当前使用</em>}</span><ChevronRight size={14} />

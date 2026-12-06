@@ -15,7 +15,20 @@ for relative,expected in manifest['files'].items():
     if hashlib.sha256(p.read_bytes()).hexdigest()!=expected:raise RuntimeError('Runtime tool checksum mismatch: '+relative)
     paths.append(p)
 paths += [runtime/'tools-manifest.json',runtime/'bin/course2md.exe',ROOT/'vendor/course2md-engine/LICENSE']
-if not all(p.is_file() for p in paths):raise RuntimeError('Build desktop, video runtime and dependency notices before packaging')
+pi_runtime=ROOT/'runtime/pi'
+pi_manifest=json.loads((pi_runtime/'pi-manifest.json').read_text(encoding='utf-8'))
+for relative,expected in pi_manifest['files'].items():
+    p=pi_runtime/relative
+    if not p.resolve().is_relative_to(pi_runtime.resolve()):raise RuntimeError('Pi manifest path escapes runtime/pi')
+    if hashlib.sha256(p.read_bytes()).hexdigest()!=expected:raise RuntimeError('Pi runtime checksum mismatch: '+relative)
+    paths.append(p)
+paths.append(pi_runtime/'pi-manifest.json')
+if (pi_runtime/'node/LICENSE').is_file():paths.append(pi_runtime/'node/LICENSE')
+pi_modules=pi_runtime/'node_modules'
+if not (pi_modules/'@earendil-works/pi-agent-core/package.json').is_file():raise RuntimeError('Pi node_modules missing; run scripts/prepare-pi-runtime.py')
+for p in pi_modules.rglob('*'):
+    if p.is_file() and p.suffix!='.map':paths.append(p)
+if not all(p.is_file() for p in paths):raise RuntimeError('Build desktop, video runtime, Pi runtime and dependency notices before packaging')
 with zipfile.ZipFile(archive.with_suffix('.zip.part'),'w',zipfile.ZIP_DEFLATED,compresslevel=6) as z:
     for exe in ('study-agent.exe','study-agent-desktop.exe'):z.write(args.bin_dir/exe,name+'/bin/'+exe)
     for p in sorted(set(paths)):z.write(p,name+'/'+p.relative_to(ROOT).as_posix())

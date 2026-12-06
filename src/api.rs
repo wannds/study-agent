@@ -344,6 +344,44 @@ pub async fn retry(State(s): State<AppState>, Path(id): Path<String>) -> Result<
     jobs::launch(s, id.clone());
     Ok(Json(json!({"id":id})))
 }
+pub async fn cancel_job(State(s): State<AppState>, Path(id): Path<String>) -> Result<Value> {
+    let job: db::Job = sqlx::query_as("SELECT * FROM jobs WHERE id=?")
+        .bind(&id)
+        .fetch_one(&s.pool)
+        .await?;
+    if !["queued", "running"].contains(&job.status.as_str()) {
+        return Err(bad("此任务已经结束"));
+    }
+    if job.status == "queued" {
+        let changed = sqlx::query(
+            "UPDATE jobs SET status='interrupted',stage='已取消',error='任务已取消，可手动重试',updated_at=? WHERE id=? AND status='queued'",
+        )
+        .bind(db::now())
+        .bind(&id)
+        .execute(&s.pool)
+        .await?;
+        if changed.rows_affected() == 1 {
+            return Ok(Json(json!({"ok":true,"status":"interrupted"})));
+        }
+    }
+    let signalled = {
+        let cancels = s.job_cancels.lock().await;
+        if let Some(tx) = cancels.get(&id) {
+            let _ = tx.send(true);
+            true
+        } else {
+            false
+        }
+    };
+    if signalled {
+        let _ = sqlx::query("UPDATE jobs SET stage='正在取消',updated_at=? WHERE id=? AND status='running'")
+            .bind(db::now())
+            .bind(&id)
+            .execute(&s.pool)
+            .await;
+    }
+    Ok(Json(json!({"ok":true,"signalled":signalled})))
+}
 pub async fn events(State(s): State<AppState>, Path(id): Path<String>) -> Result<Value> {
     let rows: Vec<(String, String, i64)> =
         sqlx::query_as("SELECT tool,detail,created_at FROM job_events WHERE job_id=? ORDER BY id")

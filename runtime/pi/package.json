@@ -1,0 +1,9 @@
+{
+  "name": "study-agent-pi-worker",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@earendil-works/pi-agent-core": "1.6.1",
+    "@earendil-works/pi-ai": "1.6.1"
+  }
+}

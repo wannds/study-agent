@@ -3,6 +3,8 @@ $ErrorActionPreference = 'Stop'
 $Root = Split-Path $PSScriptRoot -Parent
 & (Join-Path $PSScriptRoot 'build-video.ps1')
 if ($LASTEXITCODE -ne 0) { throw 'Bundled engine preparation failed' }
+python (Join-Path $PSScriptRoot 'prepare-pi-runtime.py')
+if ($LASTEXITCODE -ne 0) { throw 'Bundled Pi runtime preparation failed' }
 Push-Location $Root
 try {
     if (-not $SkipWebBuild) {

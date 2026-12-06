@@ -1,7 +1,12 @@
 /target/
 /web/node_modules/
 /web/dist/
-/runtime/
+/runtime/*
+!/runtime/pi/
+/runtime/pi/*
+!/runtime/pi/package.json
+!/runtime/pi/package-lock.json
+!/runtime/pi/worker.mjs
 /data/
 /logs/
 /bin/

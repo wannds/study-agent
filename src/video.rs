@@ -33,15 +33,23 @@ fn bundled_root(executable: &FsPath, working_dir: &FsPath) -> PathBuf {
     let directory = executable.parent().unwrap_or(working_dir);
     let app = if directory.file_name().is_some_and(|n| n == "bin") {
         directory.parent().unwrap_or(working_dir)
-    } else { working_dir };
+    } else {
+        working_dir
+    };
     app.join("runtime/video")
 }
 pub fn engine_root() -> PathBuf {
     // Retain explicit developer overrides; no external-install fallback.
     let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
-    if let Some(root) = std::env::var_os("STUDY_VIDEO_RUNTIME").or_else(|| std::env::var_os("STUDY_COURSE2MD_DIR")) {
+    if let Some(root) =
+        std::env::var_os("STUDY_VIDEO_RUNTIME").or_else(|| std::env::var_os("STUDY_COURSE2MD_DIR"))
+    {
         let root = PathBuf::from(root);
-        return if root.is_absolute() { root } else { cwd.join(root) };
+        return if root.is_absolute() {
+            root
+        } else {
+            cwd.join(root)
+        };
     }
     let exe = std::env::current_exe().unwrap_or_else(|_| cwd.join("study-agent.exe"));
     bundled_root(&exe, &cwd)
@@ -194,7 +202,9 @@ async fn register(s: AppState, mut options: Options, id: String) -> Result<Json<
     options.validate().map_err(bad)?;
     options.source = normalize_source(&options.source).map_err(bad)?;
     if !engine_root().join("bin/course2md.exe").is_file() {
-        return Err(bad("内置转换引擎缺失，请重新解压完整安装包，或运行 scripts\\build-video.ps1"));
+        return Err(bad(
+            "内置转换引擎缺失，请重新解压完整安装包，或运行 scripts\\build-video.ps1",
+        ));
     }
     let count: i64 =
         sqlx::query_scalar("SELECT COUNT(*) FROM video_tasks WHERE status IN ('queued','running')")
@@ -388,6 +398,106 @@ pub async fn asset(
     )
         .into_response())
 }
+#[derive(Debug, Clone, Default)]
+pub struct LessonImages {
+    pub parts: Vec<Value>,
+    pub loaded_count: usize,
+    pub referenced_count: usize,
+    pub missing_count: usize,
+}
+
+/// Convert only validated, same-course screenshot references into model image parts.
+/// The model protocol adapter validates MIME types and capability before transmission.
+pub async fn lesson_image_parts(
+    s: &AppState,
+    lesson: &db::Lesson,
+) -> std::result::Result<Vec<Value>, String> {
+    Ok(lesson_image_parts_report(s, lesson).await?.parts)
+}
+
+pub async fn lesson_image_parts_report(
+    s: &AppState,
+    lesson: &db::Lesson,
+) -> std::result::Result<LessonImages, String> {
+    const MAX_IMAGES: usize = 4;
+    const MAX_BYTES: usize = 8 * 1024 * 1024;
+    let mut seen = std::collections::HashSet::new();
+    let mut total = 0usize;
+    let mut report = LessonImages::default();
+    for line in lesson.content.lines() {
+        if report.loaded_count >= MAX_IMAGES {
+            break;
+        }
+        let Some(start) = line.find("![") else {
+            continue;
+        };
+        let Some(link) = line[start..].find("](").map(|i| start + i + 2) else {
+            continue;
+        };
+        let Some(end) = line[link..].find(')').map(|i| link + i) else {
+            continue;
+        };
+        let reference = &line[link..end];
+        let Some(route) = reference.strip_prefix("/api/video/assets/") else {
+            continue;
+        };
+        let Some((task_id, file)) = route.split_once('/') else {
+            continue;
+        };
+        if task_id.is_empty() || task_id.len() > 80 || file.contains(['?', '#']) {
+            continue;
+        }
+        if !seen.insert((task_id.to_string(), file.to_string())) {
+            continue;
+        }
+        report.referenced_count += 1;
+        let task: Option<Task> = sqlx::query_as(
+            "SELECT * FROM video_tasks WHERE id=? AND course_id=? AND status='done'",
+        )
+        .bind(task_id)
+        .bind(&lesson.course_id)
+        .fetch_optional(&s.pool)
+        .await
+        .map_err(|e| e.to_string())?;
+        let Some(task) = task else {
+            report.missing_count += 1;
+            continue;
+        };
+        let Ok(path) = asset_path(s, &task, file).await else {
+            report.missing_count += 1;
+            continue;
+        };
+        let Ok(bytes) = tokio::fs::read(path).await else {
+            report.missing_count += 1;
+            continue;
+        };
+        if bytes.is_empty() || bytes.len() > 12 * 1024 * 1024 || total + bytes.len() > MAX_BYTES {
+            report.missing_count += 1;
+            continue;
+        }
+        let mime = mime_guess::from_path(file)
+            .first_or_octet_stream()
+            .to_string();
+        if !["image/jpeg", "image/png", "image/webp"].contains(&mime.as_str()) {
+            report.missing_count += 1;
+            continue;
+        }
+        total += bytes.len();
+        report.loaded_count += 1;
+        let time = line[start..]
+            .split(']')
+            .next()
+            .unwrap_or("课程截图")
+            .trim_start_matches("![");
+        report.parts.push(json!({"type":"text","text":time}));
+        report.parts.push(json!({
+            "type":"image_url",
+            "image_url":{"url":format!("data:{mime};base64,{}",base64::Engine::encode(&base64::engine::general_purpose::STANDARD, bytes))}
+        }));
+    }
+    Ok(report)
+}
+
 async fn asset_path(s: &AppState, t: &Task, file: &str) -> std::result::Result<PathBuf, String> {
     if t.out_dir.is_empty()
         || !file.starts_with("frames/")
@@ -691,7 +801,7 @@ async fn import_result(s: &AppState, t: &Task, out: &FsPath) -> std::result::Res
 }
 
 #[cfg(windows)]
-mod process_job {
+pub(crate) mod process_job {
     use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
     use windows_sys::Win32::{
         Foundation::CloseHandle,
@@ -703,6 +813,11 @@ mod process_job {
             unsafe {
                 TerminateJobObject(self.0.as_raw_handle(), 1);
             }
+        }
+    }
+    impl Drop for Job {
+        fn drop(&mut self) {
+            self.terminate();
         }
     }
     pub fn attach(pid: u32) -> std::io::Result<Job> {
@@ -764,10 +879,22 @@ mod bundled_runtime_tests {
     use super::*;
     #[test]
     fn packaged_runtime_is_relative_to_executable() {
-        assert_eq!(bundled_root(FsPath::new("C:/Apps/Study Agent/bin/study-agent.exe"), FsPath::new("D:/other")), PathBuf::from("C:/Apps/Study Agent/runtime/video"));
+        assert_eq!(
+            bundled_root(
+                FsPath::new("C:/Apps/Study Agent/bin/study-agent.exe"),
+                FsPath::new("D:/other")
+            ),
+            PathBuf::from("C:/Apps/Study Agent/runtime/video")
+        );
     }
     #[test]
     fn development_runtime_is_in_workspace() {
-        assert_eq!(bundled_root(FsPath::new("E:/work/target/release/study-agent.exe"), FsPath::new("E:/work")), PathBuf::from("E:/work/runtime/video"));
+        assert_eq!(
+            bundled_root(
+                FsPath::new("E:/work/target/release/study-agent.exe"),
+                FsPath::new("E:/work")
+            ),
+            PathBuf::from("E:/work/runtime/video")
+        );
     }
 }

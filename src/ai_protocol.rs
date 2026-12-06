@@ -133,7 +133,9 @@ pub fn build(
             .iter()
             .any(|m| parts(m).iter().any(|p| p["type"] == "image_url"))
     {
-        return Err("此连接已设为仅文字，请为图片与手写分配支持图片的模型；原稿仍保存在本机".into());
+        return Err(
+            "此连接已设为仅文字，请为图片与手写分配支持图片的模型；原稿仍保存在本机".into(),
+        );
     }
     let root = c.base_url.trim_end_matches('/');
     match c.protocol {

@@ -1,0 +1,182 @@
+/* Theme tokens: light / dark + selectable accent. Loaded last so it wins over legacy rules. */
+:root{
+  color-scheme:light;
+  --bg:#f7f7f8;--surface:#ffffff;--subtle:#f3f3f5;--muted-bg:#e9e9ec;
+  --border:#e7e7ea;--border-strong:#d4d4d8;
+  --text:#18181b;--text-2:#52525b;--text-3:#8b8b93;
+  --success:#1d7f52;--warn:#9a5b0b;--danger:#c0362c;
+  --inverse:#18181b;--on-inverse:#fafafa;
+  --shadow:0 12px 32px rgba(15,15,20,.10);
+  --accent:#18181b;--on-accent:#ffffff;
+  --accent-soft:color-mix(in srgb,var(--accent) 9%,var(--surface));
+  --success-soft:color-mix(in srgb,var(--success) 10%,var(--surface));
+  --warn-soft:color-mix(in srgb,var(--warn) 10%,var(--surface));
+  --danger-soft:color-mix(in srgb,var(--danger) 9%,var(--surface));
+  --radius:10px;
+  background:var(--bg);color:var(--text);
+}
+:root[data-theme=dark]{
+  color-scheme:dark;
+  --bg:#0f0f11;--surface:#17171a;--subtle:#1e1e22;--muted-bg:#28282d;
+  --border:#26262b;--border-strong:#3a3a41;
+  --text:#ececf0;--text-2:#b4b4bc;--text-3:#7c7c85;
+  --success:#4cc38a;--warn:#e3a64a;--danger:#f2776b;
+  --inverse:#ececf0;--on-inverse:#17171a;
+  --shadow:0 16px 40px rgba(0,0,0,.55);
+  --accent:#e7e7ea;--on-accent:#17171a;
+  --accent-soft:color-mix(in srgb,var(--accent) 15%,var(--surface));
+  --success-soft:color-mix(in srgb,var(--success) 15%,var(--surface));
+  --warn-soft:color-mix(in srgb,var(--warn) 15%,var(--surface));
+  --danger-soft:color-mix(in srgb,var(--danger) 15%,var(--surface));
+}
+:root[data-accent=indigo]{--accent:#4f46e5}
+:root[data-accent=violet]{--accent:#6554cf}
+:root[data-accent=blue]{--accent:#2563eb}
+:root[data-accent=teal]{--accent:#0f766e}
+:root[data-accent=green]{--accent:#15803d}
+:root[data-accent=amber]{--accent:#b45309}
+:root[data-accent=rose]{--accent:#e11d48}
+:root[data-theme=dark][data-accent=indigo]{--accent:#8b8ff8;--on-accent:#0f0f11}
+:root[data-theme=dark][data-accent=violet]{--accent:#a395f5;--on-accent:#0f0f11}
+:root[data-theme=dark][data-accent=blue]{--accent:#60a5fa;--on-accent:#0f0f11}
+:root[data-theme=dark][data-accent=teal]{--accent:#2dd4bf;--on-accent:#0f0f11}
+:root[data-theme=dark][data-accent=green]{--accent:#4ade80;--on-accent:#0f0f11}
+:root[data-theme=dark][data-accent=amber]{--accent:#fbbf24;--on-accent:#0f0f11}
+:root[data-theme=dark][data-accent=rose]{--accent:#fb7185;--on-accent:#0f0f11}
+
+/* Base */
+body{background:var(--bg);color:var(--text)}
+input,textarea,select{color:var(--text)}
+::placeholder{color:var(--text-3)}
+::selection{background:var(--accent-soft)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input:focus,textarea:focus,select:focus{border-color:var(--accent)!important;box-shadow:0 0 0 3px var(--accent-soft)}
+
+/* Extreme minimal: remove decoration and duplicated status */
+.eyebrow,.heading-dot,.toc-footer,.dashboard-note,.composer-hint,.empty-spark,.agent-icon,.quiet-badge{display:none!important}
+
+/* Shell */
+.app-shell,.main-shell{background:var(--bg)}
+.sidebar{background:var(--bg)!important;padding-top:22px!important}
+.brand{padding:0 10px 24px;gap:10px}
+.brand-icon{width:30px;height:30px;border-radius:8px;background:var(--accent);color:var(--on-accent);box-shadow:none}
+.brand strong{font-size:17px;letter-spacing:2px;color:var(--text)}
+.app-shell.split-panels .sidebar .brand strong{font-size:17px}
+.main-nav{gap:2px}
+.main-nav button{padding:9px 12px;font-size:13px;color:var(--text-2);border-radius:8px}
+.main-nav button:hover{background:var(--subtle);color:var(--text)}
+.main-nav button.selected{background:var(--accent-soft);color:var(--accent);font-weight:500}
+.nav-count{background:transparent;color:var(--text-3);font-size:11px}
+.settings-nav{border-radius:8px;font-size:13px;color:var(--text-2)}
+.settings-nav:hover{background:var(--subtle);color:var(--text)}
+.mini-status{background:transparent!important;font-size:11px}
+.sidebar-bottom{padding-top:16px}
+.topbar{height:52px;min-height:52px;background:transparent;border-bottom:1px solid var(--border)}
+.breadcrumbs strong{font-size:13px;font-weight:500;color:var(--text)}
+.topbar-actions{gap:4px!important}
+.icon-button{color:var(--text-3)}
+.icon-button:hover{background:var(--subtle);color:var(--text)}
+
+/* Settings: Appearance & Accounts panels */
+.settings-panel-scroll{flex:1;min-height:0;overflow:auto;padding:24px 28px}
+.settings-appearance{display:flex;flex-direction:column;gap:26px;max-width:640px}
+.appearance-group h3{font-size:15px;font-weight:600;margin:0 0 6px;color:var(--text)}
+.appearance-group p{font-size:12px;color:var(--text-3);margin:0 0 14px;line-height:1.7}
+.appearance-modes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.appearance-modes button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px 15px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text-2);text-align:left;transition:border-color .15s,background .15s}
+.appearance-modes button:hover{background:var(--subtle);border-color:var(--border-strong)}
+.appearance-modes button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.appearance-modes strong{font-size:13px;font-weight:600;color:var(--text)}
+.appearance-modes button[aria-pressed=true] strong{color:var(--accent)}
+.appearance-modes span{font-size:11px;color:var(--text-3)}
+.appearance-accents{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.appearance-accents button{display:flex;align-items:center;gap:9px;padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text-2);font-size:12px;transition:border-color .15s,background .15s}
+.appearance-accents button:hover{background:var(--subtle);border-color:var(--border-strong)}
+.appearance-accents button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--text);font-weight:500}
+.swatch-dot{width:18px;height:18px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(127,127,127,.25)}
+.settings-accounts-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+.settings-accounts-head h3{font-size:15px;font-weight:600;margin:0 0 4px;color:var(--text)}
+.settings-accounts-head p{font-size:12px;color:var(--text-3);margin:0}
+.settings-accounts .account-card{margin:14px 0;padding:18px}
+@media(max-width:680px){.settings-panel-scroll{padding:18px}.appearance-modes{grid-template-columns:1fr}.appearance-accents{grid-template-columns:repeat(2,1fr)}}
+
+/* Page */
+.dashboard{padding-top:28px}
+.page-heading{margin-bottom:22px;align-items:flex-end}
+.page-heading h1{font-size:22px;font-weight:600;margin:0 0 6px;letter-spacing:0;color:var(--text)}
+.page-heading p{font-size:12px;color:var(--text-3)}
+.button{border-radius:8px;box-shadow:none!important}
+.button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.button.primary:hover:not(:disabled){background:var(--accent);filter:brightness(1.1)}
+.button.secondary{background:var(--surface);border-color:var(--border);color:var(--text-2)}
+.button.secondary:hover:not(:disabled){background:var(--subtle);border-color:var(--border-strong)}
+.button.ghost{color:var(--text-2)}.button.ghost:hover{background:var(--subtle)}
+.text-button{color:var(--accent)}.text-button:hover{color:var(--accent);opacity:.8}
+.search-box{background:var(--surface);padding:7px 10px;border-color:var(--border)}
+.search-box input{font-size:12px;width:150px;color:var(--text)}
+.setup-hint{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--text-2);margin:0 0 18px;padding:0}
+.setup-hint:hover{color:var(--accent)}
+.setup-hint .status-dot{background:var(--warn)}
+.status-dot{background:var(--success)}
+
+/* Course list */
+.course-grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.course-card{min-height:0;padding:18px;border-radius:10px;background:var(--surface);border-color:var(--border)}
+.course-card:hover{border-color:var(--border-strong);box-shadow:none}
+.course-card h3{margin:0 0 6px;font-size:15px;color:var(--text)}
+.course-card>p{font-size:12px;margin:0 0 16px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;flex:none;color:var(--text-3)}
+.course-meta{font-size:11px;margin-bottom:10px;color:var(--text-3)}
+.progress-track{height:2px;background:var(--muted-bg)}
+.progress-track span{background:var(--accent)}
+.import-card{min-height:96px;padding:18px;border-radius:10px;flex-direction:row;gap:8px;color:var(--text-3);border-color:var(--border-strong)}
+.import-card:hover{background:var(--subtle);border-color:var(--border-strong)}
+.import-card strong{font-size:13px}
+
+/* Workspace */
+.workspace{background:var(--surface)}
+.workspace-heading{min-height:56px;padding:10px 18px;border-color:var(--border)}
+.workspace-title h1{font-size:15px;margin:0 0 2px}
+.workspace-title p{font-size:11px;color:var(--text-3)}
+.lesson-sidebar,.agent-panel,.agent-heading,.agent-tabs,.composer-wrapper,.reader-controls,.reader-panel,.compact-lesson-picker{background:var(--surface)!important}
+.lesson-list button{color:var(--text-2)}
+.lesson-list button:hover{background:var(--subtle)}
+.lesson-list button.selected{background:var(--accent-soft);color:var(--accent)}
+.lesson-list button.selected .lesson-number{color:var(--accent)}
+.reader-controls{border-color:var(--border)}
+.reader-controls input{background:var(--subtle);border-radius:6px;color:var(--text)}
+.reader-controls button{color:var(--text-2)}
+.agent-heading{padding:12px 16px}
+.agent-tabs .selected{color:var(--accent)}
+.agent-tabs .selected:after{background:var(--accent)}
+.prompt-suggestions button{background:var(--surface);border-color:var(--border);color:var(--text-2)}
+.prompt-suggestions button span{color:var(--text-2)}
+.prompt-suggestions button:hover{background:var(--subtle);border-color:var(--border-strong)}
+.composer{background:var(--subtle);border-color:var(--border)}
+.composer:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.composer textarea{color:var(--text)}
+.composer-bottom{justify-content:flex-end}
+.send-button{background:var(--accent);color:var(--on-accent)}
+.message.user .markdown{background:var(--accent-soft);color:var(--text)}
+.message-role{color:var(--text-3)}
+.sources button{background:var(--subtle);border-color:var(--border);color:var(--text-2)}
+.markdown{color:var(--text-2)}
+.markdown h1,.markdown h2,.markdown h3,.markdown strong{color:var(--text)}
+.markdown code{background:var(--subtle);color:var(--text)}
+.markdown pre{background:var(--subtle);border-color:var(--border)}
+.markdown pre code{color:var(--text-2)}
+.markdown blockquote{background:var(--subtle);border-left-color:var(--border-strong);color:var(--text-2)}
+.course-screenshot{border-color:var(--border)}
+.resize-handle{background:var(--bg)}
+.resize-handle>span{background:var(--border-strong)}
+.resize-handle:hover,.resize-handle.dragging{background:var(--accent-soft)}
+
+/* Overlays */
+.toast{background:var(--inverse);color:var(--on-inverse);box-shadow:var(--shadow)}
+.toast>svg,.toast .icon-button{color:inherit;opacity:.75}
+.modal-backdrop{background:rgba(0,0,0,.38);backdrop-filter:blur(2px)}
+.course-note-dialog::backdrop,.ink-dialog::backdrop{background:rgba(0,0,0,.42)}
+.modal,.model-settings,.course-note-dialog,.ink-dialog{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+.modal-footer,.model-footer{background:var(--surface)}
+
+/* Handwriting paper stays white so ink and model input keep their contrast. */
+.ink-paper{background:#fff;border-color:var(--border-strong)}

@@ -16,7 +16,7 @@ function Code({ modules }: { modules: boolean[][] }) {
   return <svg className="account-qr" viewBox={`0 0 ${size} ${size}`} role="img" aria-label="Bilibili 登录二维码" shapeRendering="crispEdges"><rect width={size} height={size} fill="white" /><path d={path} fill="black" /></svg>;
 }
 
-export default function AccountsPage({ onModelSettings }: { onModelSettings: () => void }) {
+export default function AccountsPage({ onModelSettings, embedded = false }: { onModelSettings: () => void; embedded?: boolean }) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [busy, setBusy] = useState(''); const [error, setError] = useState(''); const [notice, setNotice] = useState('');
   const [qr, setQr] = useState<QR | null>(null); const qrRef = useRef(qr); qrRef.current = qr;
@@ -52,8 +52,9 @@ export default function AccountsPage({ onModelSettings }: { onModelSettings: () 
   async function disconnect() { if (!disconnecting) return; const platform = disconnecting; await action('disconnect', async () => { await request(`/${platform}/disconnect`, { confirm_shared: true }); if (platform === 'bilibili') setQr(null); setDisconnecting(null); await refresh(); setNotice('已断开本机共享连接。'); }); }
   const selected = choices?.find(b => b.id === browser);
   const accountState = (platform: 'bilibili' | 'youtube') => snapshot ? labels[snapshot[platform].state] || snapshot[platform].state : '读取状态…';
-  return <main className="dashboard accounts-page">
-    <div className="page-heading"><div><div className="eyebrow">VIDEO SOURCES & ACCOUNTS</div><h1>账号连接<span className="heading-dot">.</span></h1><p>连接视频来源账号，让课程转换使用你的登录状态。</p></div><button className="button secondary small" disabled={!!busy} onClick={() => action('refresh', refresh)}><RefreshCw size={16} />刷新状态</button></div>
+  const body = <>
+    {!embedded && <div className="page-heading"><div><div className="eyebrow">VIDEO SOURCES & ACCOUNTS</div><h1>账号连接<span className="heading-dot">.</span></h1><p>连接视频来源账号，让课程转换使用你的登录状态。</p></div><button className="button secondary small" disabled={!!busy} onClick={() => action('refresh', refresh)}><RefreshCw size={16} />刷新状态</button></div>}
+    {embedded && <div className="settings-accounts-head"><div><h3>视频来源账号</h3><p>连接 Bilibili / YouTube 登录状态，供本地视频转笔记使用。</p></div><button className="button secondary small" disabled={!!busy} onClick={() => action('refresh', refresh)}><RefreshCw size={15} />刷新状态</button></div>}
     <div className="account-shared"><Link2 size={18} /><p>与本机 course2md 共用账号连接。连接或断开会同时影响两者；页面不会显示 Cookie 或密码。已保存的连接需点击检查，才能确认当前是否有效。</p></div>
     {error && <div className="form-error" role="alert"><AlertCircle size={17} />{error}</div>}
     {notice && <div className="account-notice" role="status">{notice}</div>}
@@ -69,9 +70,10 @@ export default function AccountsPage({ onModelSettings }: { onModelSettings: () 
       <div className="account-actions"><button className="button primary" disabled={!!busy || !!qr} onClick={loadBrowsers}><Link2 size={16} />选择浏览器连接</button><button className="button secondary" disabled={!!busy || !!qr || !snapshot?.youtube.browser} onClick={() => check('youtube')}>检查连接</button>{snapshot?.youtube.browser && <button className="button ghost" disabled={!!busy || !!qr} onClick={() => setDisconnecting('youtube')}><LogOut size={15} />断开</button>}<a className="button ghost" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer"><ExternalLink size={15} />打开 YouTube</a></div>
       {choices && <div className="youtube-connect"><p>先在下列浏览器中自行登录 YouTube，再点击“检查并连接”。只保存浏览器与配置选择；检查时由 yt-dlp 临时读取登录信息，不会显示到页面。</p>{choices.length ? <><div className="feature-fields"><label className="feature-field">浏览器<select aria-label="YouTube 浏览器" value={browser} disabled={!!busy} onChange={e => { setBrowser(e.target.value); setProfile(''); }}><option value="">请选择已登录的浏览器</option>{choices.map(b => <option value={b.id} key={b.id}>{b.name}</option>)}</select></label><label className="feature-field">浏览器配置<select aria-label="浏览器配置" value={profile} disabled={!!busy || !browser} onChange={e => setProfile(e.target.value)}><option value="">默认 / 自动选择</option>{selected?.profiles.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label></div><div className="account-actions"><button className="button primary" disabled={!!busy || !browser} onClick={connectYoutube}>{busy === 'youtube' && <LoaderCircle className="spin" size={16} />}检查并连接</button><button className="button ghost" disabled={!!busy} onClick={() => setChoices(null)}>取消</button></div><small>检查最多约两分钟。浏览器数据库被占用时，请关闭所选浏览器后重试。</small></> : <p role="status">未发现支持的浏览器。请安装 Edge、Chrome 或 Firefox，并登录 YouTube 后刷新。</p>}</div>}
     </section>
-    <section className="feature-panel account-card"><div className="account-card-heading"><div className="account-symbol"><Settings2 size={24} /></div><div><h2>学习助教模型</h2><p>讲解、提问、出题与批改使用独立的模型配置。</p></div><button className="button secondary" onClick={onModelSettings}>打开模型设置</button></div></section>
+    {!embedded && <section className="feature-panel account-card"><div className="account-card-heading"><div className="account-symbol"><Settings2 size={24} /></div><div><h2>学习助教模型</h2><p>讲解、提问、出题与批改使用独立的模型配置。</p></div><button className="button secondary" onClick={onModelSettings}>打开模型设置</button></div></section>}
     <p className="feature-hint">本地视频不需要平台账号。断开 YouTube 只清除软件中的浏览器选择，不会退出浏览器里的 Google 账号；正在执行的转换可能继续使用启动时取得的登录状态。</p>
     {busy && <div className="account-busy" role="status"><LoaderCircle className="spin" size={16} />正在处理账号请求…</div>}
     {disconnecting && <div className="modal-backdrop"><section className="modal" role="dialog" aria-modal="true" aria-label="确认断开账号"><div className="modal-header"><h2>断开 {disconnecting === 'bilibili' ? 'Bilibili' : 'YouTube'}？</h2></div><p className="account-confirm-text">知行与本机 course2md 共用连接，此操作会同时清除两者的这项连接。浏览器自身的登录不会被退出。</p><div className="account-actions"><button className="button secondary" disabled={!!busy} onClick={() => setDisconnecting(null)}>保留连接</button><button className="button primary" disabled={!!busy} onClick={disconnect}>确认断开共享连接</button></div></section></div>}
-  </main>;
+  </>;
+  return embedded ? <div className="settings-accounts">{body}</div> : <main className="dashboard accounts-page">{body}</main>;
 }

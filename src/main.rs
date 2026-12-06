@@ -9,6 +9,7 @@ mod import;
 mod jobs;
 mod model_routes;
 mod notes;
+mod pi;
 mod plans;
 mod video;
 
@@ -21,7 +22,7 @@ use axum::{
     Router,
 };
 use rust_embed::RustEmbed;
-use std::{path::PathBuf, sync::Arc, time::Duration};
+use std::{collections::HashMap, path::PathBuf, sync::Arc, time::Duration};
 
 #[derive(Clone)]
 pub struct AppState {
@@ -31,6 +32,7 @@ pub struct AppState {
     pub video_slots: Arc<tokio::sync::Semaphore>,
     pub data_dir: PathBuf,
     pub accounts: Arc<accounts::Accounts>,
+    pub job_cancels: Arc<tokio::sync::Mutex<HashMap<String, tokio::sync::watch::Sender<bool>>>>,
 }
 #[derive(RustEmbed)]
 #[folder = "web/dist/"]
@@ -132,6 +134,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         slots: Arc::new(tokio::sync::Semaphore::new(1)),
         video_slots: Arc::new(tokio::sync::Semaphore::new(1)),
         data_dir: folder.canonicalize()?,
+        job_cancels: Arc::new(tokio::sync::Mutex::new(HashMap::new())),
     };
     let app = Router::new()
         .route("/api/plans", get(plans::list))
@@ -208,6 +211,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         )
         .route("/api/jobs", get(api::list_jobs))
         .route("/api/jobs/{id}/retry", post(api::retry))
+        .route("/api/jobs/{id}/cancel", post(api::cancel_job))
         .route("/api/jobs/{id}/events", get(api::events))
         .route("/api/settings", get(api::settings).put(api::save_settings))
         .route("/api/settings/test", post(api::test_model))
